@@ -676,7 +676,9 @@ def xbmc_add_dir(name, url, art, info, draw_cm, bulk_add, isfolder, isplayable, 
 
     # Check new artwork.clearlogo setting (inverted logic from old clearlogo_disable)
     if not artwork_clearlogo_enabled or not art.get('clearlogo'):
-        art['clearlogo'] = OTAKU_ICONS_PATH
+        # Leave clearlogo unset (do NOT point it at the icons folder): skins treat any
+        # non-empty value as a real logo and then skip their own text fallback.
+        art.pop('clearlogo', None)
     # If clearlogo is already a string (pre-selected), use it directly
     # No need for random.choice() since get_meta.py pre-selects it
     if isplayable:
