@@ -2,7 +2,8 @@ import time
 import os
 import json
 import urllib.request
-import urllib.error
+import shutil
+import sqlite3
 import threading
 import xbmc
 
@@ -51,17 +52,44 @@ def update_calendars():
     control.log("### Calendars updated successfully")
 
 
+def _is_mappings_db(path):
+    try:
+        conn = sqlite3.connect(path)
+        try:
+            return conn.execute('SELECT COUNT(*) FROM anime').fetchone()[0] > 0
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return False
+
+
 def update_mappings_db():
+    """Download the mappings DB and return True if it was replaced.
+
+    The download goes to a temp file and only replaces mappings.db once it is a
+    valid database, so a dropped connection or an error page can't break it.
+    """
     control.log("### Updating Mappings")
     # Weekly rebuilt mappings by M3gal0maniac (ODbL 1.0, licence and sources in that repo)
     url = 'https://github.com/M3gal0maniac/otaku-mappings-s1l3nc0r/raw/refs/heads/main/anime_mappings.db'
+    tmp_path = control.mappingDB + '.tmp'
     try:
-        response = urllib.request.urlopen(url)
-        with open(os.path.join(control.dataPath, 'mappings.db'), 'wb') as file:
+        response = urllib.request.urlopen(url, timeout=60)
+        with open(tmp_path, 'wb') as file:
             file.write(response.read())
+        if not _is_mappings_db(tmp_path):
+            raise ValueError('download is not a valid mappings database')
+        shutil.copyfile(tmp_path, control.mappingDB)
         control.log("### Mappings updated successfully")
-    except urllib.error.URLError as e:
-        control.log(f"### Failed to update mappings: {e}")
+        return True
+    except Exception as e:
+        control.log(f"### Failed to update mappings, keeping the current file: {e}", 'warning')
+        return False
+    finally:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
 
 
 def sync_watchlist(silent=False):
@@ -314,16 +342,17 @@ if __name__ == "__main__":
     database_sync.SyncDatabase()
     refresh_apis()
     if control.getInt('update.time.30') == 0 or control.getInt('update.time.7') == 0:
-        update_mappings_db()
+        mappings_updated = update_mappings_db()
         update_dub_json()
         sync_watchlist(True)
-        control.setInt('update.time.30', int(time.time()))
+        # 1 instead of now on failure, so the next start retries the mappings download
+        control.setInt('update.time.30', int(time.time()) if mappings_updated else 1)
         control.setInt('update.time.7', int(time.time()))
         control.setInt('update.time.1', int(time.time()))
     else:
         if time.time() > control.getInt('update.time.30') + 604_800:   # 7 days
-            update_mappings_db()
-            control.setInt('update.time.30', int(time.time()))
+            if update_mappings_db():
+                control.setInt('update.time.30', int(time.time()))
         if time.time() > control.getInt('update.time.7') + 604_800:   # 7 days
             update_dub_json()
             sync_watchlist(True)
