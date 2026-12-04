@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon Name: Otaku
+# Addon Name: Otaku Testing
 # Addon id: plugin.video.otaku.testing
 # Addon Provider: TeamOtaku
 # String ID Ranges:
