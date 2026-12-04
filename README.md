@@ -79,4 +79,6 @@ Otaku is and always will be free and open-source. None of its code and resources
 Otaku is licensed under the **GPL-3.0 License**.  
 🔗 Read more: [GPL-3.0 License](https://opensource.org/licenses/GPL-3.0)  
 
+The ID mappings database comes from [otaku-mappings-s1l3nc0r](https://github.com/M3gal0maniac/otaku-mappings-s1l3nc0r) by M3gal0maniac (S1l3nc0r1976), built on the original [Otaku-Mappings](https://github.com/Goldenfreddy0703/Otaku-Mappings). It is a Derivative Database of the [Anime Offline Database](https://github.com/manami-project/anime-offline-database), available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); see that repository for its licence and sources.  
+
 ---

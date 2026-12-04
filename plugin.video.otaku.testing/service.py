@@ -53,7 +53,8 @@ def update_calendars():
 
 def update_mappings_db():
     control.log("### Updating Mappings")
-    url = 'https://github.com/Goldenfreddy0703/Otaku-Mappings/raw/refs/heads/main/anime_mappings.db'
+    # Weekly rebuilt mappings by M3gal0maniac (ODbL 1.0, licence and sources in that repo)
+    url = 'https://github.com/M3gal0maniac/otaku-mappings-s1l3nc0r/raw/refs/heads/main/anime_mappings.db'
     try:
         response = urllib.request.urlopen(url)
         with open(os.path.join(control.dataPath, 'mappings.db'), 'wb') as file:
@@ -320,7 +321,7 @@ if __name__ == "__main__":
         control.setInt('update.time.7', int(time.time()))
         control.setInt('update.time.1', int(time.time()))
     else:
-        if time.time() > control.getInt('update.time.30') + 2_592_000:   # 30 days
+        if time.time() > control.getInt('update.time.30') + 604_800:   # 7 days
             update_mappings_db()
             control.setInt('update.time.30', int(time.time()))
         if time.time() > control.getInt('update.time.7') + 604_800:   # 7 days
