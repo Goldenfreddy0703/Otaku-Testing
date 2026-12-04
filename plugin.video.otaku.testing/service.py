@@ -63,15 +63,20 @@ def _is_mappings_db(path):
         return False
 
 
-def update_mappings_db():
-    """Download the mappings DB and return True if it was replaced.
+MAPPINGS_URLS = (
+    # Weekly rebuilt mappings by M3gal0maniac (ODbL 1.0, licence and sources in that repo)
+    'https://github.com/M3gal0maniac/otaku-mappings-s1l3nc0r/raw/refs/heads/main/anime_mappings.db',
+    # Fallback if that repo is unavailable or serves a bad file
+    'https://github.com/Goldenfreddy0703/Otaku-Mappings/raw/refs/heads/main/anime_mappings.db',
+)
+
+
+def _download_mappings_db(url):
+    """Download one mappings DB and return True if it replaced mappings.db.
 
     The download goes to a temp file and only replaces mappings.db once it is a
     valid database, so a dropped connection or an error page can't break it.
     """
-    control.log("### Updating Mappings")
-    # Weekly rebuilt mappings by M3gal0maniac (ODbL 1.0, licence and sources in that repo)
-    url = 'https://github.com/M3gal0maniac/otaku-mappings-s1l3nc0r/raw/refs/heads/main/anime_mappings.db'
     tmp_path = control.mappingDB + '.tmp'
     try:
         response = urllib.request.urlopen(url, timeout=60)
@@ -80,16 +85,26 @@ def update_mappings_db():
         if not _is_mappings_db(tmp_path):
             raise ValueError('download is not a valid mappings database')
         shutil.copyfile(tmp_path, control.mappingDB)
-        control.log("### Mappings updated successfully")
         return True
     except Exception as e:
-        control.log(f"### Failed to update mappings, keeping the current file: {e}", 'warning')
+        control.log(f"### Failed to download mappings from {url}: {e}", 'warning')
         return False
     finally:
         try:
             os.remove(tmp_path)
         except OSError:
             pass
+
+
+def update_mappings_db():
+    """Update mappings.db from the first source that works and return True if it was replaced."""
+    control.log("### Updating Mappings")
+    for url in MAPPINGS_URLS:
+        if _download_mappings_db(url):
+            control.log(f"### Mappings updated successfully from {url}")
+            return True
+    control.log("### Failed to update mappings, keeping the current file", 'warning')
+    return False
 
 
 def sync_watchlist(silent=False):
