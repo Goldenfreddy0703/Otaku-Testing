@@ -87,6 +87,7 @@ mappingDB = os.path.join(dataPath, 'mappings.db')
 maldubFile = os.path.join(dataPath, 'mal_dub.json')
 downloads_json = os.path.join(dataPath, 'downloads.json')
 completed_json = os.path.join(dataPath, 'completed.json')
+sync_queue_json = os.path.join(dataPath, 'sync_queue.json')
 genre_json = os.path.join(dataPath, 'genres.json')
 sort_options_json = os.path.join(dataPath, 'sort_options.json')
 watch_history_json = os.path.join(dataPath, 'watch_history.json')
@@ -676,8 +677,7 @@ def xbmc_add_dir(name, url, art, info, draw_cm, bulk_add, isfolder, isplayable, 
 
     # Check new artwork.clearlogo setting (inverted logic from old clearlogo_disable)
     if not artwork_clearlogo_enabled or not art.get('clearlogo'):
-        # Leave clearlogo unset (do NOT point it at the icons folder): skins treat any
-        # non-empty value as a real logo and then skip their own text fallback.
+        # Leave it unset so skins fall back to the title instead of showing the icons folder
         art.pop('clearlogo', None)
     # If clearlogo is already a string (pre-selected), use it directly
     # No need for random.choice() since get_meta.py pre-selects it

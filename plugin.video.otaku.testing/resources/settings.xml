@@ -930,6 +930,11 @@
 					<default>true</default>
 					<control type="toggle"/>
 				</setting>
+				<setting id="provider.animeworld" type="boolean" label="30490" help="">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
 				<!-- <setting id="provider.animixalt" type="boolean" label="30243" help="" parent="provider.animix">
 					<level>0</level>
 					<default>false</default>
@@ -1770,6 +1775,19 @@
 					<control type="button" format="action">
 						<close>true</close>
 					</control>
+				</setting>
+				<setting id="source.select.view_mode" type="string" label="30487" help="">
+					<level>0</level>
+					<default>both</default>
+					<constraints>
+						<options>
+							<option label="Both">both</option>
+							<option label="Embeds">embeds</option>
+							<option label="Uncached">uncached</option>
+							<option label="Cached">cached</option>
+						</options>
+					</constraints>
+					<control type="spinner" format="string"/>
 				</setting>
 				<setting id="general.source" type="integer" label="30155" help="">
 					<level>0</level>
