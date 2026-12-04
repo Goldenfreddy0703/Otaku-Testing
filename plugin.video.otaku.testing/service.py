@@ -53,6 +53,7 @@ def update_calendars():
 
 def update_mappings_db():
     control.log("### Updating Mappings")
+    # Weekly rebuilt mappings by M3gal0maniac (ODbL 1.0, licence and sources in that repo)
     url = 'https://github.com/M3gal0maniac/otaku-mappings-s1l3nc0r/raw/refs/heads/main/anime_mappings.db'
     try:
         response = urllib.request.urlopen(url)
