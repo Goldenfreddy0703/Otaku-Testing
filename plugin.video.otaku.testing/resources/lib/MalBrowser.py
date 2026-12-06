@@ -56,7 +56,8 @@ class MalBrowser(BrowserBase):
         self.format_in_type = ['tv', 'movie', 'tv_special', 'special', 'ova', 'ona', 'music'][control.getInt('contentformat.menu')] if control.getBool('contentformat.bool') else ''
         self.status = ['airing', 'complete', 'upcoming'][control.getInt('contentstatus.menu.mal')] if control.getBool('contentstatus.bool') else ''
         self.rating = ['g', 'pg', 'pg13', 'r17', 'r', 'rx'][control.getInt('contentrating.menu.mal')] if control.getBool('contentrating.bool') else ''
-        self.adult = 'false' if control.getBool('search.adult') else 'true'
+        # Tenrai's sfw also hides every R+ show, so only exclude Rx and the Hentai (12) / Erotica (49) genres
+        self.content_filter = {} if control.getBool('search.adult') else {'rating_exclude': 'rx', 'genres_exclude': '12,49'}
         self.genre = self.load_genres_from_json() if control.getBool('contentgenre.bool') else ''
 
     def load_genres_from_json(self):
@@ -68,6 +69,9 @@ class MalBrowser(BrowserBase):
         return ''
 
     def process_mal_view(self, res, base_plugin_url, page):
+        if res is None:
+            control.log('MAL API request failed or returned no data', 'warning')
+        res = res or {}
         data = res.get('data') or []
         get_meta.collect_meta(data)
         mapfunc = partial(self.base_mal_view, completed=self.open_completed())
@@ -187,14 +191,14 @@ class MalBrowser(BrowserBase):
         params = {
             'page': page,
             'limit': self.perpage,
-            'sfw': self.adult,
+            **self.content_filter,
         }
         if extra_params:
             params.update(extra_params)
         self._apply_anime_type_params(params, format)
         self._apply_content_filters(params)
         mal_res = database.get(self.get_base_res, 24, f"{self._BASE_URL}/anime", params)
-        if relax_on_empty and not mal_res.get('data'):
+        if relax_on_empty and not (mal_res or {}).get('data'):
             # Jikan interprets multiple genres as strict AND; retry ranked pages without it.
             genres = params.get('genres')
             if isinstance(genres, str) and ',' in genres:
@@ -241,7 +245,7 @@ class MalBrowser(BrowserBase):
         params = {
             'page': page,
             'limit': self.perpage,
-            'sfw': self.adult,
+            **self.content_filter,
         }
         self._apply_season_format_params(params, format)
         airing = database.get(self.get_base_res, 24, f"{self._BASE_URL}/seasons/{year}/{season}", params)
@@ -252,7 +256,7 @@ class MalBrowser(BrowserBase):
         params = {
             'page': page,
             'limit': self.perpage,
-            'sfw': self.adult,
+            **self.content_filter,
             'order_by': 'members',
             'genres': mal_genre_id,
             'sort': 'desc',
@@ -285,6 +289,8 @@ class MalBrowser(BrowserBase):
 
     def get_recommendations(self, mal_id, page):
         recommendations = database.get(self.get_base_res, 24, f'{self._BASE_URL}/anime/{mal_id}/recommendations')
+        if not recommendations:
+            return []
         get_meta.collect_meta(recommendations['data'])
 
         recommendation_res = []
@@ -304,6 +310,8 @@ class MalBrowser(BrowserBase):
 
     def get_relations(self, mal_id):
         relations = database.get(self.get_base_res, 24, f'{self._BASE_URL}/anime/{mal_id}/relations')
+        if not relations:
+            return []
         meta_ids = [{'mal_id': entry['mal_id']} for relation in relations['data'] for entry in relation['entry']]
         get_meta.collect_meta(meta_ids)
 
@@ -434,7 +442,7 @@ class MalBrowser(BrowserBase):
             "q": query,
             "page": page,
             "limit": self.perpage,
-            'sfw': self.adult
+            **self.content_filter,
         }
         if format:
             params['type'] = format
@@ -518,7 +526,7 @@ class MalBrowser(BrowserBase):
         params = {
             'page': page,
             'limit': self.perpage,
-            'sfw': self.adult,
+            **self.content_filter,
         }
         self._apply_anime_type_params(params, format)
         self._apply_content_filters(params)
@@ -534,7 +542,9 @@ class MalBrowser(BrowserBase):
     def get_genres(self, page, format):
         res = database.get(self.get_base_res, 24, f'{self._BASE_URL}/genres/anime')
 
-        genre = res['data']
+        genre = (res or {}).get('data')
+        if not genre:
+            return []
         genres_list = [x['name'] for x in genre]
         multiselect = control.multiselect_dialog(control.lang(30040), genres_list, preselect=[])
         if not multiselect:
@@ -554,7 +564,7 @@ class MalBrowser(BrowserBase):
             'page': page,
             'limit': self.perpage,
             'genres': genre,
-            'sfw': self.adult,
+            **self.content_filter,
             'order_by': 'popularity'
         }
 
@@ -717,7 +727,9 @@ class MalBrowser(BrowserBase):
     def update_genre_settings(self):
         res = database.get(self.get_base_res, 24, f'{self._BASE_URL}/genres/anime')
 
-        genre = res['data']
+        genre = (res or {}).get('data')
+        if not genre:
+            return []
         genres_list = [x['name'] for x in genre]
 
         multiselect = control.multiselect_dialog(control.lang(30040), genres_list, preselect=[])
