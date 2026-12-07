@@ -193,7 +193,7 @@ def _dmm_check_cache(hash_list, imdb_id, collector):
             'imdbId': imdb_id,
             'hashes': clean_hashes
         }
-        response = client.post(url, json=data, timeout=7)
+        response = client.post(url, json_data=data, timeout=7)
         if response and response.ok:
             available = response.json().get('available', [])
             for f in available:
