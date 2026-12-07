@@ -73,6 +73,11 @@
 					<default>true</default>
 					<control type="toggle"/>
 				</setting>
+				<setting id="calendar.prefetch.enabled" type="boolean" label="30501" help="">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
 				<setting id="interface.watchlist.data" type="boolean" label="30112" help="">
 					<level>0</level>
 					<default>true</default>
@@ -624,6 +629,26 @@
 						<dependency type="visible" setting="browser.api">anilist</dependency>
 					</dependencies>
 				</setting>
+				<setting id="general.score.mal" type="boolean" label="30491" help="30495">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="general.score.anilist" type="boolean" label="30492" help="30495">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="general.score.kitsu" type="boolean" label="30493" help="30495">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="general.score.anidb" type="boolean" label="30494" help="30496">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
 
 
 
@@ -797,6 +822,16 @@
 					</dependencies>
 				</setting>
 				<setting id="provider.nekobt" type="boolean" label="30457" help="">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="provider.seadex" type="boolean" label="30497" help="">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="provider.tsukihime" type="boolean" label="30498" help="">
 					<level>0</level>
 					<default>false</default>
 					<control type="toggle"/>
