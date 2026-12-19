@@ -1,4 +1,5 @@
 import json
+import time
 from resources.lib.ui import client, control
 
 
@@ -25,6 +26,11 @@ class Anilist:
               }
               bannerImage
               startDate {
+                year
+                month
+                day
+              }
+              endDate {
                 year
                 month
                 day
@@ -68,6 +74,7 @@ class Anilist:
               }
               nextAiringEpisode {
                 episode
+                airingAt
               }
               trailer {
                 id
@@ -117,8 +124,9 @@ class Anilist:
 
         # Check cache for existing data
         cached = get_anilist_enrichment_batch(mal_ids)
-        cached_ids = set(cached.keys())
-        missing = [mid for mid in mal_ids if int(mid) not in cached_ids]
+        now = int(time.time())
+        fresh_ids = {mid for mid, item in cached.items() if not self._next_airing_stale(item, now)}
+        missing = [mid for mid in mal_ids if int(mid) not in fresh_ids]
 
         # Fetch missing from AniList API
         if missing:
@@ -133,7 +141,50 @@ class Anilist:
             except Exception as e:
                 control.log(f'AniList enrichment fetch failed: {e}', 'warning')
 
+            # If AniList is unavailable, fall back to older cached data rather than none.
+            absent = [mid for mid in missing if int(mid) not in cached]
+            if absent:
+                for mal_id, item in get_anilist_enrichment_batch(absent, max_age_hours=24 * 365).items():
+                    cached.setdefault(mal_id, item)
+
         return list(cached.values())
+
+    def get_recent_airings(self, anilist_id, before):
+        """Up to 5 latest broadcasts of a show before Unix time 'before', newest first.
+
+        Each is {'episode', 'airingAt', 'duration'} (duration in minutes, or None).
+        Returns None (not cached) when AniList is unavailable.
+        """
+        query = '''
+        query ($id: Int, $before: Int) {
+          Page(perPage: 5) {
+            airingSchedules(mediaId: $id, airingAt_lesser: $before, sort: TIME_DESC) {
+              episode
+              airingAt
+              media {
+                duration
+              }
+            }
+          }
+        }
+        '''
+        try:
+            result = client.request(self._BASE_URL, post={'query': query, 'variables': {'id': int(anilist_id), 'before': int(before)}}, jpost=True)
+            schedules = json.loads(result)['data']['Page']['airingSchedules'] or []
+        except Exception as e:
+            control.log(f'AniList airing schedule fetch failed: {e}', 'warning')
+            return None
+        return [{'episode': x.get('episode'), 'airingAt': x.get('airingAt'), 'duration': (x.get('media') or {}).get('duration')}
+                for x in schedules if x.get('episode') and x.get('airingAt')]
+
+    @staticmethod
+    def _next_airing_stale(item, now):
+        """A cached "next airing episode" that has already aired, or was cached without its air time, is refetched."""
+        nxt = item.get('nextAiringEpisode') or {}
+        if nxt and 'airingAt' not in nxt:
+            return True
+        airing_at = nxt.get('airingAt')
+        return isinstance(airing_at, int) and airing_at <= now
 
     def get_anilist_ratings_batch(self, mal_ids):
         """
